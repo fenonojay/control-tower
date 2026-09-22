@@ -1,6 +1,9 @@
-import { activities, closingTasks, events, getClient, getEvent, getHotel, getOwner, hotEvents, priorities, timeline } from "@/app/data/dashboard";
+"use client";
+
+import { useEffect, useState } from "react";
+import { activities as initialActivities, closingTasks, events, getClient, getEvent, getHotel, getOwner, hotEvents, priorities, timeline, type Activity } from "@/app/data/dashboard";
 import { DashboardWindow } from "./dashboard-window";
-import { PlusIcon } from "./icons";
+import { CalendarIcon, CloseIcon, DocumentIcon, PlusIcon, PulseIcon, UsersIcon } from "./icons";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
@@ -19,7 +22,39 @@ export function TodayPanel() {
 }
 
 export function ActivityPanel() {
-  return <DashboardWindow title="Completed Activity" eyebrow="Live log" className="lg:col-span-1" action={<button type="button" aria-label="Quick add activity" className="flex items-center gap-1 border border-[#49647a] bg-[#23394c] px-2 py-1 text-[10px] font-semibold text-[#dce8ec] hover:bg-[#2d4960]"><PlusIcon className="h-3 w-3" />Quick Add</button>}><div className="divide-y divide-[#263647]">{activities.map((activity) => { const event = getEvent(activity.eventId); const owner = getOwner(activity.ownerId); return <article key={activity.id} className="flex gap-2.5 px-3 py-2"><span className="mt-0.5 grid h-5 w-5 shrink-0 rounded-full bg-[#29445a] text-[8px] font-bold text-[#d2e0e4]">{owner?.initials}</span><div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><p className="truncate text-xs font-medium text-[#dce2e6]">{event?.name}</p><time className="shrink-0 text-[10px] text-[#718497]">{activity.time}</time></div><p className="truncate text-[11px] text-[#99a9b6]">{activity.summary}</p></div></article>; })}</div></DashboardWindow>;
+  const [activities, setActivities] = useState(initialActivities);
+  const [menu, setMenu] = useState<"closed" | "root" | "activity">("closed");
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (menu === "closed") return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenu("closed");
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menu]);
+
+  function selectAction(action: "Upload Document" | "New Event" | "New Client") {
+    setNotice(`${action} is ready for local MVP entry.`);
+    setMenu("closed");
+  }
+
+  function logActivity(type: Activity["type"]) {
+    setActivities((current) => [{ id: `activity-local-${current.length}`, eventId: "event-northstar-summit", ownerId: "owner-maya", summary: `Logged ${type.toLowerCase()} for Northstar Leadership Summit`, time: "Now", type }, ...current]);
+    setNotice(`${type} logged to the local activity feed.`);
+    setMenu("closed");
+  }
+
+  const rootActions = [
+    { label: "Log", description: "Log Activity", className: "quick-add-ring-north", icon: PulseIcon, onClick: () => setMenu("activity") },
+    { label: "Doc", description: "Upload Document", className: "quick-add-ring-east", icon: DocumentIcon, onClick: () => selectAction("Upload Document") },
+    { label: "Event", description: "New Event", className: "quick-add-ring-south", icon: CalendarIcon, onClick: () => selectAction("New Event") },
+    { label: "Client", description: "New Client", className: "quick-add-ring-west", icon: UsersIcon, onClick: () => selectAction("New Client") },
+  ];
+  const activityActions: Activity["type"][] = ["Call", "Email", "Note", "Meeting"];
+
+  return <DashboardWindow title="Completed Activity" eyebrow="Live log"><div className="activity-panel-body"><div className="activity-feed divide-y divide-[#263647]">{activities.map((activity) => { const event = getEvent(activity.eventId); const owner = getOwner(activity.ownerId); return <article key={activity.id} className="flex gap-2.5 px-3 py-2"><span className="mt-0.5 grid h-5 w-5 shrink-0 rounded-full bg-[#29445a] text-[8px] font-bold text-[#d2e0e4]">{owner?.initials}</span><div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><p className="truncate text-xs font-medium text-[#dce2e6]">{event?.name}</p><time className="shrink-0 text-[10px] text-[#718497]">{activity.time}</time></div><p className="truncate text-[11px] text-[#99a9b6]">{activity.summary}</p></div></article>; })}</div><div className="quick-add-dock"><div><p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#7f92a3]">Quick capture</p><p className="mt-1 max-w-32 text-[10px] leading-4 text-[#8193a2]">Add a local activity, document, event, or client.</p>{notice && <p className="mt-2 max-w-36 text-[10px] leading-4 text-[#b8cbd3]" role="status">{notice}</p>}</div><div className="quick-add-hub"><div className={`quick-add-ring ${menu === "closed" ? "hidden" : ""}`} role="menu" aria-label={menu === "activity" ? "Log activity type" : "Quick add actions"}>{menu === "root" && rootActions.map((action) => { const Icon = action.icon; return <button key={action.label} type="button" role="menuitem" aria-label={action.description} className={`quick-add-option ${action.className}`} onClick={action.onClick}><Icon className="h-3.5 w-3.5" /><span>{action.label}</span></button>; })}{menu === "activity" && activityActions.map((type, index) => <button key={type} type="button" role="menuitem" className={`quick-add-option quick-add-ring-${["north", "east", "south", "west"][index]}`} onClick={() => logActivity(type)}><span>{type}</span></button>)}</div><button type="button" aria-label={menu === "closed" ? "Open quick add" : "Close quick add"} aria-expanded={menu !== "closed"} className="quick-add-trigger" onClick={() => setMenu((current) => current === "closed" ? "root" : "closed")}>{menu === "closed" ? <><PlusIcon className="h-4 w-4" /><span>Add</span></> : <><CloseIcon className="h-4 w-4" /><span>Close</span></>}</button></div></div></div></DashboardWindow>;
 }
 
 export function HotEventsPanel() {

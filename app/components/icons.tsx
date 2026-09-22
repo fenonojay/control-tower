@@ -19,3 +19,5 @@ export function SettingsIcon(props: IconProps) { return <Icon {...props}><circle
 export function ChevronIcon(props: IconProps) { return <Icon {...props}><path d="m9 18 6-6-6-6" /></Icon>; }
 export function PlusIcon(props: IconProps) { return <Icon {...props}><path d="M12 5v14M5 12h14" /></Icon>; }
 export function SlidersIcon(props: IconProps) { return <Icon {...props}><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></Icon>; }
+export function DocumentIcon(props: IconProps) { return <Icon {...props}><path d="M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12h6M9 16h6" /></Icon>; }
+export function CloseIcon(props: IconProps) { return <Icon {...props}><path d="m6 6 12 12M18 6 6 18" /></Icon>; }
